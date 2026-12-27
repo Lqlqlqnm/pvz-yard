@@ -1,5 +1,5 @@
-const files = ["icon-192.png", "icon-512.png", "index.html", "offline.webmanifest"];
-const version = "caabffa2b8d1da618350c3985ca18a57bf2102b6757b5b3bf6418f767544a0b9";
+const files = ["armor-fb0c2071582dccbe.bin", "garden-0318d7a6432c8b3c.bin", "garden-65e72a4d0c4d6559.ttf", "icon-192.png", "icon-512.png", "index.html", "music-7517d1e7cbaad1f6.mp3", "siege-f8cafd1ecd3ab7bc.bin", "writer-7db65db3144bb181.webp", "offline.webmanifest"];
+const version = "58032acea32b14c70caaa20b80cb974d57e35bf19bde96adf3f76b462e3a8be9";
 "use strict";
 const sw = self;
 const scope = sw.registration.scope;
@@ -10,8 +10,20 @@ async function install() {
     const cache = await caches.open(cacheName);
     // Limit concurrent downloads; a failed install leaves the active version intact.
     for (let i = 0; i < files.length; i += 6) {
-        const batch = files.slice(i, i + 6).map(path => new Request(new URL(path, scope), { cache: 'reload', redirect: 'error' }));
+        const batch = files.slice(i, i + 6).map(path => new Request(new URL(path, scope), { cache: /-[a-f0-9]{16}\./.test(path) ? 'force-cache' : 'reload', redirect: 'error' }));
         await cache.addAll(batch);
+        for (const request of batch) {
+            const id = /-([a-f0-9]{16})\.[^.]+$/.exec(request.url);
+            if (!id)
+                continue;
+            const response = await cache.match(request);
+            if (!response)
+                throw new Error('Missing resource');
+            const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+            const prefix = Array.from(new Uint8Array(digest, 0, 8), v => v.toString(16).padStart(2, '0')).join('');
+            if (prefix !== id[1])
+                throw new Error('Incomplete resource');
+        }
     }
 }
 sw.addEventListener('install', event => event.waitUntil(install()));
