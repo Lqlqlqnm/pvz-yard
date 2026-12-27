@@ -1,5 +1,5 @@
-const files = ["armor-fb0c2071582dccbe.bin", "garden-0318d7a6432c8b3c.bin", "garden-65e72a4d0c4d6559.ttf", "icon-192.png", "icon-512.png", "index.html", "music-7517d1e7cbaad1f6.mp3", "siege-f8cafd1ecd3ab7bc.bin", "writer-7db65db3144bb181.webp", "offline.webmanifest"];
-const version = "58032acea32b14c70caaa20b80cb974d57e35bf19bde96adf3f76b462e3a8be9";
+const files = ["armor-fb0c2071582dccbe.bin", "garden-0318d7a6432c8b3c.bin", "garden-65e72a4d0c4d6559.ttf", "icon-192.png", "icon-512.png", "index.html", "music-7517d1e7cbaad1f6.mp3", "siege-f8cafd1ecd3ab7bc.bin", "voyage-5d574a971c0aab47.bin", "writer-7db65db3144bb181.webp", "offline.webmanifest"];
+const version = "a784435a135ecc9ba93d67dda8d47b652c4f85a3786d0f9def4f447fb269460f";
 "use strict";
 const sw = self;
 const scope = sw.registration.scope;
