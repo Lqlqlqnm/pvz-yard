@@ -1688,10 +1688,25 @@ const cards = order.map((key, i) => {
     const originals = { sun: 'SunFlower/0.webp', pea: 'Peashooter/0.webp', nut: 'WallNut/0.gif', ice: 'SnowPea/0.webp', twin: 'Repeater/0.webp', bomb: 'CherryBomb/0.gif', fume: 'FumeShroom/0.webp', lamp: 'Plantern/0.webp' };
     const sprite = originals[key];
     b.innerHTML = `<span class="art" style="--tint:${colors[i % 8]}"><img src="${asset(sprite ? `../images/Plants/${sprite}` : `assets/card-${key}.webp`)}" alt=""></span><kbd>${i % 8 + 1}</kbd><span class="cost">${s.cost}</span><span class="rest"></span>`;
-    b.onclick = () => choose(key);
+    // WebKit can send a mouse-like click after a touch. Only toggle once per press.
+    let touchChosen = false;
+    b.onpointerdown = e => {
+        touchChosen = e.pointerType === 'touch' && e.button === 0;
+        if (touchChosen)
+            choose(key);
+    };
+    b.onclick = e => {
+        if (!touchChosen || e.detail === 0)
+            choose(key);
+        touchChosen = false;
+    };
+    // Starting from a card may require the first touch release to unlock audio.
+    b.onpointerup = e => { if (e.pointerType === 'touch' && game.mode === 'play' && !muted && music.paused)
+        mix(); };
     b.onpointerenter = e => { if (e.pointerType === 'mouse')
         tip(`${s.name}  ·  ${s.tip}`, b.offsetLeft + 41, 6000); };
-    b.onpointerleave = () => hint.hidden = true;
+    b.onpointerleave = e => { if (e.pointerType === 'mouse')
+        hint.hidden = true; };
     el('seeds').append(b);
     const locked = document.createElement('span');
     if ('unlock' in s) {
