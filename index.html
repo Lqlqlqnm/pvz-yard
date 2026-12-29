@@ -130,6 +130,12 @@ body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(saf
 
 #seeds .lockedCard{position:relative;flex:none;height:92px;width:74px;border:2px dashed #ffc57688;border-radius:11px;background:#48290e91;color:#ffe4a6;font-size:18px;text-align:center;line-height:23px}
 .lockedCard img{display:block;height:57px;width:64px;object-fit:contain;margin:5px auto 2px;filter:brightness(.5) saturate(.55);opacity:.8}
+
+/* Keep all 23 chapters visible in the original touch-safe panel. */
+#chapters{grid-template-columns:repeat(8,minmax(0,1fr))}
+#book #chapters button{height:40px;font-size:21px}
+#book #list.summit button{height:66px}
+#book #list:not(.summit) button{height:90px}
 </style>
 <link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#192418"><link rel="manifest" href="./offline.webmanifest">
 <script>
@@ -413,6 +419,105 @@ function survival(round = 1, offset = 0) {
     return { variant: 'survival', name: '无尽生存', scene: 'day', advanced: true, waves, tip: '每轮三波，保留阵地和阳光。小推车不会补充！' };
 }
 
+const frontiers = ['镜像温室', '流沙古城', '深海庭院', '时钟城堡', '极夜王庭'];
+const monarchs = { H: 'prism', J: 'nomad', O: 'abyss', Q: 'chronos', U: 'aurora' };
+const monarchStats = {
+    prism: ['棱镜园主', 10500, 10, 0], nomad: ['流沙执政官', 11000, 10, 500], abyss: ['深渊提灯者', 11400, 9, 0],
+    chronos: ['逆时钟匠', 12000, 9, 0], aurora: ['永夜摄政王', 14400, 9, 0]
+};
+// Reuse supplied animations with original geometric crowns and chapter-specific effects.
+const monarchSkins = { prism: 'scribe', nomad: 'warden', abyss: 'corsair', chronos: 'express', aurora: 'eclipse' };
+const books = [
+    [
+        ['第一面镜', '发光镜片复制普通豌豆到对称行；两翼射手互相支援。', '041322'],
+        ['折光双廊', '镜片每十秒换行，双发配合火炬借光破甲。', '130442'],
+        ['玻璃回声', '镜像援兵从对称行出现，用西瓜兼顾两翼。', '042331'],
+        ['温室剪影', '雾中镜片仍可见，用路灯照亮突进的盗贼。', '401322'],
+        ['交错花架', '顺风把前锋送入射程，反射寒冰能控制对岸。', '314022'],
+        ['双月镜池', '月光与镜片轮换，兼顾产能和跨行火力。', '132440', ['mirror', 'moon']],
+        ['碎镜前夜', '密集重甲分批到达，镜像火力先清外侧。', '043122'],
+        ['棱镜园主', '园主复制对称前锋；半血后双翼齐出。', '041322']
+    ], [
+        ['流沙补给', '金色补给点每十八秒换位，植物守住时获得阳光和修复。', '231402'],
+        ['移动绿洲', '补给前有三秒倒计时，在新位置提前种植。', '041322'],
+        ['沙脊改道', '流沙行的敌人在第七列换行，高坚果可钉住入口。', '132440'],
+        ['古城沙漏', '流沙只封锁空地，已有植物不会被吞没。', '403122'],
+        ['绿洲伏兵', '水手从右侧预警点登陆，守住补给与后排。', '142330'],
+        ['碎石镜阵', '镜片与沙脊交替，利用反射补足空路。', '043122', ['sandway', 'mirror']],
+        ['最后商队', '中路巨人护送重甲，补给能修复受损防线。', '231402'],
+        ['流沙执政官', '执政官封锁空格并召来矿工；留出种植备用位。', '041322']
+    ], [
+        ['提灯下潜', '深水压力交替减慢植物；路灯照到的九格不受影响。', '122134'],
+        ['双渠深流', '减压时潮水推回普通敌人，把握输出窗口。', '132214'],
+        ['气泡哨站', '路灯保护深水火力，陆地保留阳光产能。', '214013'],
+        ['潜航侧翼', '水手沿两翼夹击，给水下补上高坚果。', '041322'],
+        ['水晶海沟', '深水镜片将寒冰反射到对岸。', '132440', ['pressure', 'mirror']],
+        ['沉钟回响', '深水与雷击轮换；雷萝卜既输出又导电。', '213142', ['pressure', 'rail']],
+        ['海底长夜', '月光帮助深水植物恢复节奏，保护路灯。', '123214', ['pressure', 'moon']],
+        ['深渊提灯者', '提灯者半血后两翼登岸，灯阵让水下火力持续。', '132214']
+    ], [
+        ['第一枚齿轮', '金色快时行加速双方，蓝色慢时行减速双方。', '231402'],
+        ['追针回廊', '时钟每八秒换行；寒冰能抵消快时敌人的冲刺。', '041322'],
+        ['逆时哨塔', '慢时行适合拖延，快时行安排产能和主攻。', '132440'],
+        ['钟摆桥梁', '风门与时流相交，提前守住换行出口。', '403122', ['clock', 'gate']],
+        ['齿轮镜厅', '快时双发借镜片跨行，清理机械编队。', '142330', ['clock', 'mirror']],
+        ['停摆电站', '雷击有预警；快时行的雷萝卜输出更快。', '043122', ['clock', 'rail']],
+        ['十二点之前', '慢时控制巨人，留爆破应对多路重甲。', '231402'],
+        ['逆时钟匠', '钟匠回拨植物冷却；火炬附近的植物免受回拨。', '041322']
+    ], [
+        ['极夜第一灯', '极夜无天降阳光；极光行加速植物，路灯整行减速敌人。', '231402'],
+        ['冰冠镜廊', '极光照亮镜片，两翼互援化解暗影。', '041322', ['aurora', 'mirror']],
+        ['沙海遗灯', '夜里的补给仍然有效；先稳住产能。', '132440', ['aurora', 'sandway']],
+        ['深潮王座', '极光抵消部分深水压力，灯阵保护两条水道。', '122134', ['aurora', 'pressure']],
+        ['午夜钟摆', '极光叠加时流，快速产能支持轮换补防。', '142330', ['aurora', 'clock']],
+        ['万象门廊', '镜片、深水和时流汇合，分散核心避免集中冻结。', '132214', ['aurora', 'mirror', 'pressure', 'clock']],
+        ['黎明守望', '五章场地汇合，最后一战前演练补给与暖灯。', '041322', ['aurora', 'mirror', 'sandway', 'pressure', 'clock']],
+        ['破晓终章', '三阶段：碎镜召援、深潮回拨、极夜落星。守住灯火，迎接破晓。', '041322', []]
+    ]
+];
+const briefs = [
+    ['镜片复制豌豆到对称行，两翼互援。', '镜片十秒换行，双发火炬借光破甲。', '镜像援兵夹击，用西瓜兼顾两翼。', '雾中突进，用路灯照亮盗贼。', '顺风加速前锋，反射寒冰控对岸。', '月光和镜片轮换，兼顾产能火力。', '重甲分批来袭，先清两翼。', '半血双翼召援，留好爆破。'],
+    ['守住金色补给点，获阳光和修复。', '倒计时三秒预告下个补给位置。', '敌人在沙脊换行，高坚果封口。', '沙坑只封空格，不吞已有植物。', '右侧预警登陆，守住后排。', '镜片和沙脊交替，补足空路。', '巨人护送重甲，利用补给修防线。', '沙坑封格加矿工，预留补防位。'],
+    ['高压减慢水下植物，路灯九格免疫。', '减压推回普通敌人，把握输出。', '路灯护水下火力，陆地产阳光。', '水手夹击，给水道补高坚果。', '反射寒冰跨水道，兼顾对岸。', '雷击有预警，用雷萝卜反击。', '月光帮助深水产能，保护灯阵。', '半血双水道登岸，灯阵防冻结。'],
+    ['金色快、蓝色慢，同时影响双方。', '时钟八秒换行，寒冰抵消快敌。', '慢时拖延，快时安排产能主攻。', '风门和时流交汇，守住换行出口。', '双发借镜片跨行清机械编队。', '雷击有预警，快时雷萝卜反击。', '慢时控巨人，留爆破清重甲。', '钟匠回拨冷却，火炬九格保护。'],
+    ['无天降阳光；极光增速，路灯御寒。', '镜片和极光轮换，两翼互援。', '夜间补给仍有效，先稳住产能。', '极光加深水，路灯护水下植物。', '极光叠时流，快速产能支持补防。', '镜片深水时流汇合，分散核心。', '五章汇合，补给暖灯迎接终战。', '三阶段：碎镜召援、深潮、极夜。']
+];
+const beats = [[3.1, 5.2, 4.8], [2.6, 2.8, 7.4], [4.8, 3.2, 4.6], [2.4, 6.4, 3.9], [5.4, 3.5, 3.6], [3.7, 4.8], [2.8, 3.4, 6.3], [4.4, 4.4, 4.2]];
+function passage(ch, m, lanes) {
+    let at = 8;
+    return Array.from({ length: 3 }, (_, w) => {
+        const wave = [], n = [7, 10, 18][w], rhythm = beats[(m + ch * w) % 8];
+        for (let j = 0; j < n; j++) {
+            const r = Number(lanes[w * 2 + j % 2]);
+            const row = [...(w === 0 ? ['z..c.', '.zc..', 'c...z', 'z.c.z', 'cc..z'] : w === 1 ? ['bc.cz', 'cb.zc', 'zc.bb', 'cc.bc', 'bzc.c'] : ['bcbbc', 'ccbcb', 'bb.cc', 'cbbbc', 'bc.cb'])[j % 5]];
+            const rot = (j + ch + m) % 5;
+            row.push(...row.splice(0, rot));
+            if (w || j >= 3)
+                row[r] = 'tsapw'[ch];
+            if (w && j % 3 === 1)
+                row[(r + 2) % 5] = 'wmpfs'[ch];
+            if (m === 3 && j % 3 === 0)
+                row[(r + 1) % 5] = 'i';
+            if (w === 2 && m >= 6 && j === 2)
+                row[2] = 'g';
+            if (w === 2 && m === 7 && j === 9)
+                row[2] = 'HJOQU'[ch];
+            wave.push([at, row.join('')]);
+            at += rhythm[j % rhythm.length] - (w === 2 ? .4 : 0);
+        }
+        at += w === 0 ? 6 : 8;
+        return wave;
+    });
+}
+const odyssey = books.flatMap((book, ch) => book.map(([name, tip, lanes, custom], mission) => {
+    const rules = custom ?? [['mirror', 'sandway', 'pressure', 'clock', 'aurora'][ch]];
+    const wet = rules.includes('pressure') || ch === 4 && mission === 7;
+    return { name, tip, brief: briefs[ch][mission], region: 12 + ch, mission, rules, advanced: true, energy: 625 + ch * 25,
+        scene: ch === 4 ? 'night' : wet ? 'pool' : ch === 0 && mission === 3 ? 'fog' : 'day',
+        water: wet ? [1, 2] : undefined, fog: ch === 0 && mission === 3 ? 7 : undefined,
+        wind: ch === 0 && mission === 4 ? .14 : undefined, waves: passage(ch, mission, lanes) };
+}));
+
 const horizons = ['风铃高地', '月桂花园', '潮汐列岛', '雷鸣铁轨', '星穹之巅'];
 const lords = { K: 'kite', L: 'scribe', C: 'corsair', R: 'express', E: 'eclipse' };
 const lordStats = {
@@ -519,6 +624,7 @@ const finale = routes.flatMap((missions, ch) => missions.map(([name, tip, lanes,
 })));
 
 
+
 const regions = ['迷雾森林', '冰雪世界', '沙漠遗迹', '海盗港湾', '机械工厂', '火山地带', '僵尸要塞'];
 const crops = {
     puff: { name: '小喷菇', unlock: 19, cost: 0, cd: 7, hp: 190, tip: '免费，近距离快速喷射' },
@@ -538,11 +644,11 @@ const crops = {
     pepper: { name: '火椒射手', unlock: 55, cost: 200, cd: 6, hp: 320, tip: '发射火弹，命中后持续灼烧' },
     spore: { name: '孢子菇', unlock: 57, cost: 150, cd: 7, hp: 300, tip: '毒孢子感染前排，击倒时波及附近敌人' },
 };
-const invaders = { ...lords, t: 'thief', s: 'skater', m: 'miner', a: 'sailor', p: 'pilot', d: 'fuse', w: 'mage',
+const invaders = { ...lords, ...monarchs, t: 'thief', s: 'skater', m: 'miner', a: 'sailor', p: 'pilot', d: 'fuse', w: 'mage',
     T: 'phantom', S: 'plow', M: 'warden', A: 'captain', P: 'crusher', D: 'vortex', W: 'regent' };
 // name, health, speed, armour
 const stats = {
-    ...lordStats,
+    ...lordStats, ...monarchStats,
     thief: ['雾行盗贼', 280, 29, 0], skater: ['冰舞者', 390, 26, 0], miner: ['裂地者', 450, 19, 80], sailor: ['跳帮水手', 460, 24, 0],
     pilot: ['机修小鬼', 360, 24, 270], fuse: ['引线客', 510, 21, 0], mage: ['冰杖法师', 680, 16, 180],
     phantom: ['幽林女王', 3900, 11, 0], plow: ['冰原车王', 4300, 10, 280], warden: ['砂岩守卫', 4600, 10, 450],
@@ -610,6 +716,7 @@ const expeditions = missions.flatMap((pairs, region) => Array.from({ length: 6 }
 
 
 
+
 const seeds = {
     sun: { name: '向日葵', cost: 50, cd: 4, hp: 300, tip: '定期产出 25 阳光' },
     pea: { name: '豌豆射手', cost: 100, cd: 4, hp: 300, tip: '向前发射豌豆' },
@@ -633,7 +740,7 @@ function cell(x, y) {
     return r < 0 || c < 0 || c > 8 ? null : { r, c };
 }
 function instant(seed) { return seed === 'bomb' || seed === 'chili' || seed === 'doom'; }
-const chapters = ['晴日庭院', '夜晚森林', '落日泳池', '浓雾栈桥', '高空屋顶', '巨人来袭', ...regions, ...horizons];
+const chapters = ['晴日庭院', '夜晚森林', '落日泳池', '浓雾栈桥', '高空屋顶', '巨人来袭', ...regions, ...horizons, ...frontiers];
 function chapterOf(i) { return i >= 60 ? 13 + Math.floor((i - 60) / 8) : i < 18 ? Math.floor(i / 3) : 6 + Math.floor((i - 18) / 6); }
 function chapterStart(i) { return i >= 13 ? 60 + (i - 13) * 8 : i < 6 ? i * 3 : 18 + (i - 6) * 6; }
 const stages = [
@@ -695,7 +802,7 @@ function siege(level) {
     return waves;
 }
 stages.push({ name: '孢子防线', scene: 'night', advanced: true, tip: '大喷菇能穿透小鬼群。点左下能量豆，再点植物强化。', waves: siege(0) }, { name: '雾中冲锋', scene: 'fog', fog: 6, advanced: true, tip: '路灯花照亮浓雾并减速，拦住冲锋的橄榄球精英。', waves: siege(1) }, { name: '巨人压境', scene: 'roof', pots: 3, advanced: true, tip: '巨人半血会投掷小鬼。强化中路双发，留好樱桃。', waves: siege(2) });
-stages.push(...expeditions, ...finale);
+stages.push(...expeditions, ...finale, ...odyssey);
 const armor = { basic: 0, cone: 180, bucket: 480, imp: 0, runner: 620, giant: 0 };
 const speeds = { basic: 16, cone: 16, bucket: 13, imp: 30, runner: 33, giant: 10 };
 const bites = { sun: [-16, 4], pea: [-17, 14], nut: [-12, 13], ice: [-17, 14], twin: [-16, 17], bomb: [-48, 22], fume: [-19, 18], lamp: [-18, 18] };
@@ -736,6 +843,9 @@ class Match {
         this.roundStart = 0;
         this.collected = 0;
         this.bases = new Set();
+        this.dawnPhase = 0;
+        this.supplyCycle = 0;
+        this.pressureCycle = 0;
         this.eclipsePhase = 0;
         this.stage = stage;
         this.spawns = this.stage.waves.flat();
@@ -877,7 +987,7 @@ class Match {
     hurt(z, damage) {
         if (z.hp <= 0)
             return;
-        if (z.kind === 'eclipse' && z.phase < 3)
+        if ((z.kind === 'eclipse' || z.kind === 'aurora') && z.phase < 3)
             damage = Math.min(damage, Math.max(0, z.hp - z.max * (3 - Math.max(1, z.phase)) / 3));
         const absorbed = Math.min(z.armor, damage);
         z.armor -= absorbed;
@@ -923,9 +1033,41 @@ class Match {
         return (z.kind === 'thief' || z.kind === 'phantom') && z.x > this.fogEdge - 60 && z.hit <= 0 &&
             !this.lights.some(p => Math.hypot(center(p.c) - z.x, rows[z.r] - rows[p.r]) < (p.seed === 'lamp' ? 255 : 148));
     }
+    get mirrorRow() { return this.rule('mirror') ? (Math.floor(this.time / 10) + (this.stage.mission ?? 0)) % 5 : -1; }
+    get sandRow() { return this.rule('sandway') ? (Math.floor(this.time / 18) * 2 + (this.stage.mission ?? 0)) % 5 : -1; }
+    get supply() { return this.rule('sandway') ? { r: (Math.floor(this.time / 18) * 2 + (this.stage.mission ?? 0)) % 5, c: 4, left: 18 - this.time % 18 } : null; }
+    get pressure() { return this.rule('pressure') && this.time % 24 >= 12; }
+    get fastRow() { return this.rule('clock') ? (Math.floor(this.time / 8) + (this.stage.mission ?? 0)) % 5 : -1; }
+    get slowRow() { return this.fastRow < 0 ? -1 : (this.fastRow + 2) % 5; }
+    get auroraRow() { return this.rule('aurora') ? (Math.floor(this.time / 12) * 3 + (this.stage.mission ?? 0)) % 5 : -1; }
+    lit(p) { return this.near(p, 'lamp'); }
+    frontierClimate() {
+        const cycle = Math.floor(this.time / 18);
+        if (this.rule('sandway') && cycle > this.supplyCycle) {
+            const r = ((cycle - 1) * 2 + (this.stage.mission ?? 0)) % 5, p = this.at(r, 4);
+            if (p && p.hp > 0 && !instant(p.seed)) {
+                this.energy += 50;
+                p.hp = Math.min(seeds[p.seed].hp * (p.boosted ? 2 : 1), p.hp + 180);
+                this.sound('points');
+            }
+            this.supplyCycle = cycle;
+            this.scar((r + 3) % 5, 6 + cycle % 2, 'sand', 7);
+        }
+        const tide = Math.floor(this.time / 24);
+        if (this.rule('pressure') && tide > this.pressureCycle) {
+            for (const z of this.enemies)
+                if (this.water(z.r) && !isBoss(z.kind) && z.kind !== 'giant')
+                    z.x = Math.min(1100, z.x + 64);
+            this.pressureCycle = tide;
+        }
+    }
     rule(rule) {
         if (this.stage.rules?.includes(rule))
             return true;
+        if (this.stage.region === 16 && this.stage.mission === 7) {
+            const phase = this.dawnPhase || this.wave;
+            return phase === 1 && (rule === 'mirror' || rule === 'sandway') || phase === 2 && (rule === 'pressure' || rule === 'clock') || phase === 3 && (rule === 'aurora' || rule === 'mirror' || rule === 'clock');
+        }
         if (this.stage.region !== 11 || this.stage.mission !== 7)
             return false;
         const phase = this.eclipsePhase || this.wave;
@@ -957,6 +1099,7 @@ class Match {
     }
     climate() {
         const { region, mission = 0 } = this.stage;
+        this.frontierClimate();
         for (const [k, s] of this.scars)
             if (s.until <= this.time)
                 this.scars.delete(k);
@@ -978,6 +1121,20 @@ class Match {
                 for (let j = 0; j < 2 + Math.floor(mission / 2); j++)
                     this.scar((r + j) % 5, 2 + (c + j * 3) % 6, 'sand', 10);
             }
+            if (this.rule('mirror') && mission >= 2) {
+                const front = this.enemies.find(z => z.hp > 0 && !isBoss(z.kind) && z.kind !== 'giant' && !z.echo);
+                if (front) {
+                    this.spawn(front.kind, 4 - front.r, Math.max(880, front.x));
+                    const copy = this.enemies[this.enemies.length - 1];
+                    copy.echo = true;
+                    copy.armor = 0;
+                    copy.max = copy.hp = Math.round(copy.hp * .38);
+                }
+            }
+            if (this.rule('aurora'))
+                for (const p of this.plants)
+                    if (p.r === r && p.r !== this.auroraRow && !this.plants.some(q => q.seed === 'lamp' && q.hp > 0 && q.r === p.r))
+                        this.freeze(p, 2.8);
             if (this.rule('rail'))
                 this.mark(r, 5, 'bolt');
             if (this.stage.meteors)
@@ -1125,9 +1282,16 @@ class Match {
         z.skill -= dt;
         if (isBoss(z.kind)) {
             const ratio = (z.hp + z.armor) / z.max;
-            const target = z.kind === 'eclipse' ? (ratio <= 1 / 3 ? 3 : ratio <= 2 / 3 ? 2 : 1) : z.kind === 'regent' ? (ratio < .33 ? 3 : ratio < .67 ? 2 : 1) : ratio < .5 ? 2 : 1;
+            const target = z.kind === 'eclipse' || z.kind === 'aurora' ? (ratio <= 1 / 3 ? 3 : ratio <= 2 / 3 ? 2 : 1) : z.kind === 'regent' ? (ratio < .33 ? 3 : ratio < .67 ? 2 : 1) : ratio < .5 ? 2 : 1;
             const next = Math.max(z.phase, Math.min(target, z.phase + 1));
             if (next > z.phase) {
+                if (z.kind === 'aurora') {
+                    this.dawnPhase = next;
+                    this.warning = 3;
+                    this.sound('awooga');
+                    if (next > 1)
+                        z.x = Math.max(z.x, 810);
+                }
                 if (z.kind === 'eclipse') {
                     this.eclipsePhase = next;
                     this.warning = 2.5;
@@ -1142,6 +1306,53 @@ class Match {
                 return;
             z.skill = next === 1 ? 15 : 11;
             switch (z.kind) {
+                case 'prism':
+                    for (const lane of next === 1 ? [4 - r] : [0, 4]) {
+                        this.spawn('thief', lane, 1000);
+                        const copy = this.enemies[this.enemies.length - 1];
+                        copy.echo = true;
+                        copy.hp *= .5;
+                        copy.max = copy.hp;
+                    }
+                    break;
+                case 'nomad':
+                    for (let j = 0; j < (next === 1 ? 2 : 4); j++)
+                        this.scar((r + j + z.casts) % 5, 5 + j % 3, 'sand', 8);
+                    this.spawn('miner', (r + z.casts) % 5);
+                    break;
+                case 'abyss':
+                    this.mark(1, 7, 'raid');
+                    if (next === 2)
+                        this.mark(2, 7, 'raid');
+                    for (const p of this.plants)
+                        if (this.water(p.r) && !this.lit(p))
+                            this.freeze(p, 2);
+                    break;
+                case 'chronos':
+                    for (const p of this.plants)
+                        if (!this.near(p, 'torch') && !instant(p.seed))
+                            p.timer += next === 1 ? .8 : 1.4;
+                    this.spawn('pilot', (r + z.casts) % 5);
+                    break;
+                case 'aurora':
+                    if (next === 1) {
+                        for (const lane of [0, 4])
+                            this.spawn('thief', lane);
+                    }
+                    if (next === 2) {
+                        this.mark(1, 7, 'raid');
+                        this.mark(2, 7, 'raid');
+                        for (const p of this.plants)
+                            if (!this.near(p, 'torch'))
+                                p.timer += 1;
+                    }
+                    if (next === 3) {
+                        for (const lane of [1, 3])
+                            this.spawn('mage', lane);
+                        for (let i = 0; i < 3; i++)
+                            this.mark((i * 2 + z.casts) % 5, 3 + i, 'meteor');
+                    }
+                    break;
                 case 'kite':
                     z.r = [2, 1, 3, 2][z.casts % 4];
                     z.eating = false;
@@ -1237,8 +1448,18 @@ class Match {
     updatePlant(p, dt) {
         if (p.frozen > this.time || p.hp <= 0)
             return;
-        if (p.r === this.moonRow && !instant(p.seed))
-            dt *= 1.55;
+        if (!instant(p.seed)) {
+            if (p.r === this.moonRow)
+                dt *= 1.55;
+            if (p.r === this.auroraRow)
+                dt *= 1.35;
+            if (this.pressure && this.water(p.r) && !this.lit(p))
+                dt *= .72;
+            if (p.r === this.fastRow)
+                dt *= 1.45;
+            if (p.r === this.slowRow)
+                dt *= .78;
+        }
         if (p.seed in crops) {
             p.hit -= dt;
             p.timer -= dt;
@@ -1316,7 +1537,8 @@ class Match {
             z.stun -= dt;
             return;
         }
-        const speed = (z.slow > 0 ? .5 : 1) * (this.storm ? 1.22 : 1);
+        const lamp = this.rule('aurora') && this.plants.some(p => p.hp > 0 && p.seed === 'lamp' && p.r === z.r);
+        const speed = (z.slow > 0 ? .5 : 1) * (this.storm ? 1.22 : 1) * (z.r === this.fastRow ? 1.2 : z.r === this.slowRow ? .72 : 1) * (lamp ? .85 : 1);
         z.slow = Math.max(0, z.slow - dt);
         z.hit -= dt;
         z.age += dt * speed;
@@ -1340,6 +1562,13 @@ class Match {
             z.shifted = true;
             if (delta && this.at(z.r, 7)?.seed !== 'tall') {
                 z.r += delta;
+                z.eating = false;
+            }
+        }
+        if (!z.drifted && this.rule('sandway') && z.x <= center(6) + 42 && z.x >= center(6) && !isBoss(z.kind) && z.kind !== 'giant') {
+            z.drifted = true;
+            if (z.r === this.sandRow && this.at(z.r, 6)?.seed !== 'tall') {
+                z.r = (z.r + 1) % 5;
                 z.eating = false;
             }
         }
@@ -1449,12 +1678,20 @@ class Match {
         this.fx = this.fx.filter(f => (f.age += dt) < f.life);
         for (const p of this.plants)
             this.updatePlant(p, dt);
+        const reflections = [];
         this.shots = this.shots.filter(s => {
             const from = s.x;
             s.x += dt * 340;
             if (this.stage.region !== undefined && !s.fire && !s.ice && this.plants.some(p => p.seed === 'torch' && p.r === s.r && center(p.c) >= from && center(p.c) < s.x)) {
                 s.fire = true;
                 s.damage *= 2;
+            }
+            if (!s.reflected && s.r === this.mirrorRow && from < center(5) && s.x >= center(5)) {
+                s.reflected = true;
+                if (s.r === 2)
+                    s.damage *= 1.4;
+                else
+                    reflections.push({ ...s, r: 4 - s.r, damage: s.damage * .7 });
             }
             let hit;
             for (const z of this.enemies)
@@ -1469,6 +1706,7 @@ class Match {
             this.hurt(hit, s.damage);
             return false;
         });
+        this.shots.push(...reflections);
         for (const z of this.enemies)
             if (z.hp > 0)
                 this.move(z, dt);
@@ -1546,13 +1784,26 @@ const sequences = [
     ['nut', 'ice', 'sun', 'pea'],
 ];
 // Two new symbols separate a new code from every old code; parity detects a single typo.
-for (let n = 0; n < 216 && sequences.length < stages.length; n++) {
+for (let n = 0; n < 216 && sequences.length < 98; n++) {
     const a = Math.floor(n / 36), b = Math.floor(n / 6) % 6, c = n % 6, code = [a, b, c, (a + b + c) % 6];
     if (code.filter(i => i >= 4).length >= 2)
         sequences.push(code.map(i => symbols[i]));
 }
 // The original parity table ends at 98. Two paired codes also differ from every permutation in ≥2 slots.
 sequences.push(['sun', 'pea', 'sun', 'pea'], ['ice', 'nut', 'ice', 'nut']);
+// Extend the immutable first 100 codes without accepting any single-symbol typo.
+for (let n = 0; n < 1296 && sequences.length < stages.length; n++) {
+    let value = n;
+    const code = [];
+    for (let i = 0; i < 4; i++) {
+        code.push(symbols[value % 6]);
+        value = Math.floor(value / 6);
+    }
+    if (sequences.every(row => row.filter((key, i) => key !== code[i]).length >= 2))
+        sequences.push(code);
+}
+if (sequences.length < stages.length)
+    throw new Error('植物口令容量不足');
 function pattern(cleared) { return sequences[cleared - 1] ?? []; }
 function readPattern(input) {
     return sequences.findIndex(row => row.length === input.length && row.every((key, i) => key === input[i])) + 1;
@@ -1590,7 +1841,7 @@ class Scenery {
     }
     compose(g) {
         const c = this.floor, { scene, region } = g.stage;
-        const bg = this.pictures[region === undefined ? scene : ['forest', 'ice', 'autumn', 'fog', 'roof', 'autumn', 'roof', 'forest', 'night', 'pool', 'roof', 'ice'][region]];
+        const bg = this.pictures[region === undefined ? scene : ['forest', 'ice', 'autumn', 'fog', 'roof', 'autumn', 'roof', 'forest', 'night', 'pool', 'roof', 'ice', 'forest', 'autumn', 'pool', 'roof', 'night'][region]];
         c.clearRect(0, 0, 1120, 680);
         c.drawImage(bg, -72, 80);
         if (region === 2 || region === 5 || region === 6) {
@@ -1617,12 +1868,12 @@ class Scenery {
         }
         if (region !== undefined && region >= 7) {
             const shade = c.createLinearGradient(0, 110, 0, 680);
-            const [sky, ground] = [['#ffca6199', '#55dbb933'], ['#181547aa', '#684abb44'], ['#08617e88', '#48e6cd40'], ['#081a4faa', '#3670a440'], ['#25154ede', '#472c92ad']][region - 7];
+            const [sky, ground] = [['#ffca6199', '#55dbb933'], ['#181547aa', '#684abb44'], ['#08617e88', '#48e6cd40'], ['#081a4faa', '#3670a440'], ['#25154ede', '#472c92ad'], ['#1d6556a8', '#c9e6d322'], ['#bc762777', '#e5ba4833'], ['#071c66c9', '#048ea755'], ['#372a58aa', '#ba853d33'], ['#06152edb', '#27657877']][region - 7];
             shade.addColorStop(0, sky);
             shade.addColorStop(1, ground);
             c.fillStyle = shade;
             c.fillRect(0, 80, 1120, 600);
-            if (region === 8 || region === 11) {
+            if (region === 8 || region === 11 || region === 16) {
                 for (let i = 0; i < 96; i++) {
                     const x = i * 293 % 1120, y = 118 + i * i * 13 % 548;
                     c.fillStyle = i % 3 ? '#ffffff73' : '#fffda9bc';
@@ -1758,6 +2009,79 @@ class Scenery {
                 c.restore();
             }
         }
+        if (g.stage.region !== undefined && g.stage.region >= 12) {
+            if (g.mirrorRow >= 0) {
+                const x = center(5), y = rows[g.mirrorRow] - 43;
+                c.strokeStyle = '#c4fff7';
+                c.fillStyle = '#87f7f04d';
+                c.lineWidth = 3;
+                for (const r of [g.mirrorRow, 4 - g.mirrorRow]) {
+                    c.beginPath();
+                    c.moveTo(x, rows[r] - 83);
+                    c.lineTo(x + 23, rows[r] - 43);
+                    c.lineTo(x, rows[r] - 3);
+                    c.lineTo(x - 23, rows[r] - 43);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+                }
+                c.setLineDash([8, 9]);
+                c.beginPath();
+                c.moveTo(x, y);
+                c.lineTo(x, rows[4 - g.mirrorRow] - 43);
+                c.stroke();
+                c.setLineDash([]);
+            }
+            const supply = g.supply;
+            if (supply) {
+                const x = center(supply.c), y = rows[supply.r] - 35;
+                c.strokeStyle = supply.left < 3 ? '#fffbd1' : '#ffd75f';
+                c.fillStyle = '#98702177';
+                c.lineWidth = 4;
+                c.strokeRect(x - 36, y - 36, 72, 68);
+                c.fillRect(x - 36, y - 36, 72, 68);
+                c.fillStyle = '#fff3b2';
+                c.font = '18px Garden';
+                c.textAlign = 'center';
+                c.fillText(`补给 ${Math.ceil(supply.left)}`, x, y - 44);
+                c.fillStyle = '#dba95836';
+                c.fillRect(center(6) - 40, edges[supply.r], 80, edges[supply.r + 1] - edges[supply.r]);
+                if (supply.left <= 3) {
+                    const next = (supply.r + 2) % 5, ny = rows[next] - 35;
+                    c.setLineDash([5, 6]);
+                    c.strokeStyle = '#fff3b2';
+                    c.strokeRect(x - 36, ny - 36, 72, 68);
+                    c.setLineDash([]);
+                    c.fillStyle = '#fff3b2';
+                    c.fillText('下个补给', x, ny - 44);
+                }
+            }
+            for (const [r, color, label] of [[g.fastRow, '#f2b44b', '快时'], [g.slowRow, '#7dd8ff', '慢时'], [g.auroraRow, '#82ffb5', '极光']]) {
+                if (r < 0)
+                    continue;
+                c.fillStyle = color + '24';
+                c.fillRect(187, edges[r], 720, edges[r + 1] - edges[r]);
+                c.strokeStyle = color;
+                c.lineWidth = 2;
+                c.strokeRect(188, edges[r] + 1, 718, edges[r + 1] - edges[r] - 2);
+                c.fillStyle = color;
+                c.font = '20px Garden';
+                c.textAlign = 'left';
+                c.fillText(label, 920, rows[r] - 36);
+                if (label !== '极光') {
+                    c.beginPath();
+                    c.arc(970, rows[r] - 34, 18, 0, Math.PI * 2);
+                    c.moveTo(970, rows[r] - 34);
+                    c.lineTo(970 + 14 * Math.sin(t * (label === '快时' ? 3 : -1)), rows[r] - 34 - 14 * Math.cos(t * (label === '快时' ? 3 : -1)));
+                    c.stroke();
+                }
+            }
+            if (g.rule('pressure')) {
+                c.fillStyle = g.pressure ? '#002b7666' : '#52e4e414';
+                for (const r of g.stage.water ?? [])
+                    c.fillRect(187, edges[r], 720, edges[r + 1] - edges[r]);
+            }
+        }
         for (const [id, s] of g.scars) {
             const r = Math.floor(id / 9), x = center(id % 9), y = rows[r] - 30;
             c.fillStyle = s.kind === 'lava' ? '#f34414' : s.kind === 'sand' ? '#a25c22' : '#311814';
@@ -1834,6 +2158,18 @@ class Scenery {
             c.textAlign = 'center';
             c.fillText(bolt ? '雷击' : raid ? '登岸' : '陨石', x, y + 8);
         }
+        if (g.rule('aurora')) {
+            c.save();
+            c.lineWidth = 6;
+            for (let j = 0; j < 3; j++) {
+                c.strokeStyle = ['#6affb438', '#55c6ff38', '#d7a0ff38'][j];
+                c.beginPath();
+                for (let x = 0; x <= 1120; x += 20)
+                    c.lineTo(x, 128 + j * 7 + Math.sin(x * .009 + t * .3 + j) * 14);
+                c.stroke();
+            }
+            c.restore();
+        }
         if (g.windy) {
             c.strokeStyle = '#fff7cb99';
             c.lineWidth = 2;
@@ -1847,6 +2183,7 @@ class Scenery {
         }
     }
 }
+
 
 
 
@@ -2054,11 +2391,11 @@ function panel() {
     }
     label('result', paused ? '战斗暂停' : won ? (variant ? '挑战成功！' : next ? '庭院守住了！' : '冒险全通关！') : variant === 'sprint' ? '时间到！' : '防线失守');
     label('summary', `第 ${game.wave} 波  ·  击退 ${game.kills} 只  ·  ${Math.floor(game.time)} 秒`);
-    const complete = won && !variant && !next;
-    el('panel').classList.toggle('triumph', complete);
-    if (complete) {
-        label('result', '百关全通关！');
-        label('summary', `星穹重明，庭院迎来清晨。\n${chapters.length} 章 · 击退 ${game.kills} 只 · 保住 ${game.mowers.filter(x => x === 133).length} 辆小车`);
+    const complete = won && !variant && !next, centennial = won && !variant && game.level === 99;
+    el('panel').classList.toggle('triumph', complete || centennial);
+    if (complete || centennial) {
+        label('result', centennial ? '百关全通关！' : '破晓 · 140 关全通关！');
+        label('summary', `${centennial ? '星穹重明，新的远征已经开启。' : '极夜散尽，庭院迎来清晨。'}\n${centennial ? 18 : chapters.length} 章 · 击退 ${game.kills} 只 · 保住 ${game.mowers.filter(x => x === 133).length} 辆小车`);
     }
     if (variant === 'sprint')
         label('summary', `收集 ${game.collected} / 24 个 · ${Math.max(0, Math.ceil(30 - game.time))} 秒剩余`);
@@ -2134,7 +2471,8 @@ function list() {
         const b = document.createElement('button');
         b.disabled = i > save.cleared;
         const status = b.disabled ? '未解锁' : i < save.cleared ? '已通关' : '挑战';
-        b.innerHTML = `<span>${status}</span>第 ${i + 1} 关 · ${s.name}<small>${s.tip}</small>`;
+        b.innerHTML = `<span>${status}</span>第 ${i + 1} 关 · ${s.name}<small>${s.brief ?? s.tip}</small>`;
+        b.title = s.tip;
         b.onclick = () => reset(i);
         return b;
     });
@@ -2555,7 +2893,29 @@ function draw() {
                 }
                 ctx.restore();
             }
-            let clip = z.kind;
+            if (z.kind in monarchSkins) {
+                const colors = { prism: '#a6fff4', nomad: '#ffcf68', abyss: '#55ddff', chronos: '#e8b45f', aurora: '#c2ffb9' };
+                ctx.save();
+                ctx.strokeStyle = colors[z.kind];
+                ctx.lineWidth = 3;
+                ctx.translate(z.x, y - (z.kind === 'chronos' ? 85 : 108));
+                ctx.rotate(t * .3);
+                ctx.beginPath();
+                for (let i = 0; i <= 6; i++) {
+                    const a = i * Math.PI / 3;
+                    ctx.lineTo(Math.sin(a) * 53, Math.cos(a) * 53);
+                }
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(0, 0, 61, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+                if (z.kind !== 'chronos')
+                    ctx.filter = z.kind === 'aurora' ? 'hue-rotate(85deg) brightness(1.18)' : z.kind === 'abyss' ? 'hue-rotate(25deg)' : 'saturate(1.3)';
+            }
+            if (z.echo)
+                ctx.globalAlpha = .56;
+            let clip = monarchSkins[z.kind] ?? z.kind;
             if (z.kind === 'runner' && !z.armor)
                 clip = 'bare';
             if (z.kind === 'giant')
@@ -2633,7 +2993,7 @@ function draw() {
             ctx.fillText(`${stats[z.kind][0]} · ${z.phase || 1} 阶`, x, top - 5);
             ctx.fillStyle = '#fa5544';
             ctx.fillRect(x - 86, top + 1, 172 * Math.min(1, (z.hp + z.armor) / z.max), 8);
-            if (z.kind === 'eclipse') {
+            if (z.kind === 'eclipse' || z.kind === 'aurora') {
                 ctx.fillStyle = '#fff4a3';
                 for (const dx of [-29, 29])
                     ctx.fillRect(x + dx, top, 3, 10);
@@ -2651,7 +3011,7 @@ function draw() {
         ctx.strokeStyle = '#51270c';
         ctx.fillStyle = '#fff39a';
         ctx.font = 'bold 35px Garden';
-        const msg = game.eclipsePhase ? ['', '风门 · 双翼登岸', '雷暴 · 导电反击', '星落 · 守住中路'][game.eclipsePhase] : game.stage.variant === 'survival' && game.wave === 1 ? `第 ${game.round} 轮 · 准备迎战！` : game.windy ? '顺风来袭！' : game.wave === 3 ? '最后一波！' : '第二波来袭！';
+        const msg = game.dawnPhase ? ['', '碎镜 · 双翼召援', '深潮 · 时钟回拨', '极夜 · 守灯破晓'][game.dawnPhase] : game.eclipsePhase ? ['', '风门 · 双翼登岸', '雷暴 · 导电反击', '星落 · 守住中路'][game.eclipsePhase] : game.stage.variant === 'survival' && game.wave === 1 ? `第 ${game.round} 轮 · 准备迎战！` : game.windy ? '顺风来袭！' : game.wave === 3 ? '最后一波！' : '第二波来袭！';
         ctx.strokeText(msg, 560, 169);
         ctx.fillText(msg, 560, 169);
     }
@@ -2777,6 +3137,8 @@ async function prepare(next) {
         if (next.stage.region !== undefined)
             groups.push('voyage');
         if (next.stage.rules && next.stage.mission === 7)
+            groups.push('summit');
+        if ((next.stage.region ?? 0) >= 12)
             groups.push('summit');
         await Promise.all(groups.map(loadGroup));
         showGame(next);
